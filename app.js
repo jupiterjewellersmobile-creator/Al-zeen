@@ -2,7 +2,9 @@ const {useState:S,useEffect:F,useRef:R}=React, h=htm.bind(React.createElement);
 const sb=CONFIG.url&&window.supabase?supabase.createClient(CONFIG.url,CONFIG.anonKey):null;
 const K=[24,22,21,18];
 const DEF={name:'AL ZEEN Gold & Diamond Jewellery',tag:'Shine Brighter… With Al Zeen.',phone:'',address:'',insta:'',wa:'',hours:'',fx:3.6725,adj:{24:0,22:0,21:0,18:0},logo:''};
-const calc=(usd,fx,adj)=>Object.fromEntries(K.map(k=>[k,Math.round((usd*fx/31.1034768*k/24+(+adj[k]||0))*100)/100]));
+/* shop formula: 24ct = dollar x 13.7628 / 116.64; other carats are a share of 24ct */
+const PURITY={24:1,22:.920,21:.875,18:.750};
+const calc=(usd,fx,adj)=>Object.fromEntries(K.map(k=>[k,Math.round((usd*13.7628/116.64*PURITY[k]+(+adj[k]||0)+1e-9)*100)/100]));
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
 /* local database (works offline) */
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('alzeen',1);r.onupgradeneeded=()=>r.result.createObjectStore('r',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -128,7 +130,7 @@ function App(){
  ${tab==='Home'&&h`<div>${rate?h`<div class="rates">${K.map(k=>h`<div class="box" key=${k}>${k}K gold<b>${rate.p[k].toFixed(2)}</b>AED / gram</div>`)}</div><p>International spot: USD ${rate.usd.toFixed(2)} per ounce (${rate.source}), ${new Date(rate.at).toLocaleString()}</p>${stale&&h`<p class="note">This is a saved rate, not a current live price.</p>`}`:h`<div class="box">No rate yet. Refresh the live price or enter one below.</div>`}
   <button onClick=${()=>fetchLive(true)}>Refresh live price</button>
   <div class="box"><h2>Add AED per gram</h2><div class="rates">${K.map(k=>h`<label key=${k+':'+s.adj[k]}>${k}K + AED<input type="number" step="any" defaultValue=${s.adj[k]} onBlur=${e=>+e.target.value!==+s.adj[k]&&write('settings','settings',{...s,adj:{...s.adj,[k]:+e.target.value||0}})}/></label>`)}</div></div><button class="alt" onClick=${()=>setTab('Poster')}>Make today’s poster</button>
-  <form class="box" onSubmit=${e=>{e.preventDefault();const v=+e.target.v.value,u=e.target.u.value;if(!(v>0))return;setLive(false);record(u==='oz'?v:v/s.fx*31.1034768,'manual');setMsg('Manual rate saved')}}><h2>Manual price</h2><label>Price<input name="v" type="number" step="any" min="0" required/></label><label>Unit<select name="u"><option value="oz">USD per ounce</option><option value="g">AED per gram, 24K (before adjustment)</option></select></label><button>Save rate</button></form>
+  <form class="box" onSubmit=${e=>{e.preventDefault();const v=+e.target.v.value,u=e.target.u.value;if(!(v>0))return;setLive(false);record(u==='oz'?v:v*116.64/13.7628,'manual');setMsg('Manual rate saved')}}><h2>Manual price</h2><label>Price<input name="v" type="number" step="any" min="0" required/></label><label>Unit<select name="u"><option value="oz">USD per ounce</option><option value="g">AED per gram, 24K (before adjustment)</option></select></label><button>Save rate</button></form>
   ${by('photo')[0]&&h`<div class="grid"><img src=${by('photo')[0].img}/></div>`}</div>`}
  ${tab==='Poster'&&h`<${Poster} ...${P}/>`}
  ${tab==='Gallery'&&h`<${Gallery} ...${P}/>`}
@@ -153,7 +155,7 @@ function Poster({s,rate,by,write,setMsg,live,record,fetchLive}){
  return h`<div>
   <div class="box"><label>Dollar rate (USD per ounce)<input type="number" inputMode="decimal" step="any" placeholder=${rate?rate.usd.toFixed(2):''} value=${usd} onInput=${e=>setUsd(e.target.value)}/></label>
   <button onClick=${()=>{if(+usd>0){record(+usd,'manual');setUsd('')}}}>Set rate</button><button class="alt" onClick=${()=>fetchLive(true)}>Use live price</button>
-  ${rate&&h`<p>${K.map(k=>k+'K: '+rate.p[k].toFixed(2)).join('  |  ')}</p>`}${old&&h`<p class="note">Old rate from ${rate.date}. Refresh before sharing.</p>`}</div>
+  ${(+usd>0||rate)&&h`<div class="rates">${K.map(k=>h`<div class="box" key=${k}>${k} CT<b>${calc(+usd>0?+usd:rate.usd,0,s.adj)[k].toFixed(2)}</b>Dhm / gram</div>`)}</div>`}${+usd>0&&h`<p class="note">Press Set rate to put these on the poster.</p>`}${old&&h`<p class="note">Old rate from ${rate.date}. Refresh before sharing.</p>`}</div>
   <button style=${{width:'100%',fontSize:22,padding:16}} disabled=${!ready} onClick=${share}>${ready?'Share to status / story':'Preparing…'}</button>
   <canvas ref=${ref}></canvas><button disabled=${!ready} onClick=${down}>Download</button>
   <h2>Background</h2><div style=${{display:'flex',gap:8,overflowX:'auto'}}>${[2,4,6,1,3,5,7,0].map(n=>h`<button key=${n} class="alt" style=${{flex:'none',padding:2,borderRadius:10,borderWidth:o.bg===n?4:1}} onClick=${()=>set('bg',n)}>${n?h`<img src=${'bg'+n+'.jpg'} style=${{width:64,height:96,objectFit:'cover',display:'block',borderRadius:8}}/>`:h`<span style=${{display:'block',width:64,lineHeight:'30px'}}>Colour designs</span>`}</button>`)}</div>
@@ -187,7 +189,7 @@ function History({hist,setMsg}){
 function Settings({s,write,setMsg}){
  const [f,setF]=S(s),set=(k,v)=>setF(o=>({...o,[k]:v}));
  const inp=(k,l,t='text')=>h`<label>${l}<input type=${t} step="any" value=${f[k]} onInput=${e=>set(k,e.target.value)}/></label>`;
- return h`<div class="box"><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','Phone')}${inp('address','Address')}${inp('insta','Instagram')}${inp('hours','Shop opening time (example: 9 AM to 10 PM)')}${inp('fx','AED for 1 USD','number')}
+ return h`<div class="box"><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','Phone')}${inp('address','Address')}${inp('insta','Instagram')}${inp('hours','Shop opening time (example: 9 AM to 10 PM)')}
   <h2>Add AED per gram</h2>${K.map(k=>h`<label key=${k}>${k}K adjustment<input type="number" step="any" value=${f.adj[k]} onInput=${e=>set('adj',{...f.adj,[k]:e.target.value})}/></label>`)}
   <label>Replace logo<input type="file" accept="image/*" onChange=${async e=>e.target.files[0]&&set('logo',await fileImg(e.target.files[0],700))}/></label>
   <button onClick=${async()=>{if(!(+f.fx>0))return setMsg('Enter a valid USD to AED rate');await write('settings','settings',{...f,fx:+f.fx});setMsg('Settings saved')}}>Save settings</button>
