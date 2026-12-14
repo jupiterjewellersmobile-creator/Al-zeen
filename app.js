@@ -39,7 +39,7 @@ async function save(url,name){
 const SIZES={'WhatsApp / Story / TikTok / Snapchat':[1080,1920],'Instagram / Facebook post':[1080,1350],Square:[1080,1080]};
 const STYLES=['Silk','Layers','Fold','Podium','Arch','Sun light','Bokeh','Curtain','Sparkle','Rings'];
 /* name, centre, edge, font colour */
-const COLORS=`Royal purple,5b2591,1c0836,fbe7ad;Plum,6e1f5c,260a20,ffd9a0;Navy,14386b,040b1d,f6dc9a;Midnight blue,233a5e,0b1424,ffffff;Emerald,11605a,02211f,f7e3a6;Olive,65743f,1d2410,fff3cf;Forest,2f6b3c,0a2110,f4e7b0;Teal,16808a,05282d,ffffff;Wine,7d1831,24050e,ffdf9e;Ruby,a3162f,3a0610,fff0c2;Maroon,6b2320,1f0807,f3d18b;Coffee,7a4330,26120b,ffe6bd;Terracotta,b0613f,3d1b10,fff4e0;Bronze,8a6a2c,2a1d07,fff6d5;Black gold,3a3226,080706,e8c16a;Charcoal,4a4a52,111114,ffffff;Slate,4d6075,151d27,f4f7ff;Indigo,39348c,0f0d30,ffe39b;Violet,7b3fb5,2a0d47,ffffff;Magenta,a8246f,35061f,ffe8f1;Peacock,0d5f86,031c2b,ffe9a8;Blush pink,f8c9cd,e79aa3,5a1030;Rose,f3d3c8,cf9c8c,4a1c14;Ivory,fffaf0,e6d5b3,5a3a0a;Champagne,f7e7c4,cfae72,3b2606;Pearl,f7f7fa,c9ccd8,1d2346;Sky,d9efff,8fbfe6,0c2e57;Mint,dcf5e8,93cdb2,0d3d2b;Lavender,eadcff,b49ae0,2f1158;Peach,ffe0c2,f2a877,4d1f05`.split(';').map(c=>{const [n,a,b,t]=c.split(',');return{n,a:'#'+a,b:'#'+b,t:'#'+t,light:parseInt(a.slice(0,2),16)>200}});
+const COLORS=`Royal purple,5b2591,1c0836,fbe7ad;Plum,6e1f5c,260a20,ffd9a0;Navy,14386b,040b1d,f6dc9a;Midnight blue,233a5e,0b1424,ffffff;Emerald,11605a,02211f,f7e3a6;Olive,65743f,1d2410,fff3cf;Forest,2f6b3c,0a2110,f4e7b0;Teal,16808a,05282d,ffffff;Wine,7d1831,24050e,ffdf9e;Ruby,a3162f,3a0610,fff0c2;Maroon,6b2320,1f0807,f3d18b;Coffee,7a4330,26120b,ffe6bd;Terracotta,b0613f,3d1b10,fff4e0;Bronze,8a6a2c,2a1d07,fff6d5;Black gold,3a3226,080706,e8c16a;Charcoal,4a4a52,111114,ffffff;Slate,4d6075,151d27,f4f7ff;Indigo,39348c,0f0d30,ffe39b;Violet,7b3fb5,2a0d47,ffffff;Magenta,a8246f,35061f,ffe8f1;Peacock,0d5f86,031c2b,ffe9a8;Aubergine,4a2545,170a16,f;Deep rose,8a3b55,2a0d18,f;Chocolate,5c3524,1a0d07,f;Petrol,0f4c5c,03161c,f;Bottle green,0c4a32,02170f,f;Cocoa,4f3b33,17100d,f;Sapphire,1b2a7a,070b26,f;Mulberry,5a1a55,1b0519,f;Graphite,34383f,0c0d10,f`.split(';').map(c=>{const [n,a,b,t]=c.split(',');return{n,a:'#'+a,b:'#'+b,t:'#'+t,light:false}});
 const DAYS={'Today’s gold rate':'','Eid Al Fitr':'Eid Mubarak','Eid Al Adha':'Eid Al Adha Mubarak','Ramadan':'Ramadan Kareem','UAE National Day':'Happy UAE National Day','New Year':'Happy New Year','Christmas':'Merry Christmas','Onam':'Happy Onam','Vishu':'Happy Vishu','Diwali':'Happy Diwali','Akshaya Tritiya':'Happy Akshaya Tritiya','Valentine’s Day':'Happy Valentine’s Day','Mother’s Day':'Happy Mother’s Day','Wedding season':'Wedding Collection','New arrivals':'New Arrivals','Special offer':'Special Offer'};
 function scene(x,W,H,st,c,floor){
  const g=x.createRadialGradient(W/2,H*.38,50,W/2,H*.45,H*.75);g.addColorStop(0,c.a);g.addColorStop(1,c.b);x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -57,30 +57,39 @@ function scene(x,W,H,st,c,floor){
  if(st===8)for(let i=1;i<45;i++){const a=Math.abs(n(i))*W,b=Math.abs(n(i+50))*H,r=8+Math.abs(n(i+3))*22,q=r*.2;poly([[a,b-r],[a+q,b-q],[a+r,b],[a+q,b+q],[a,b+r],[a-q,b+q],[a-r,b],[a-q,b-q]],c.t+'88')}
  if(st===9)for(let r=200;r<1400;r+=130){x.strokeStyle=c.t+'2a';x.lineWidth=3;x.beginPath();x.arc(W/2,H*.4,r,0,7);x.stroke()}
 }
+const PHOTOS=[[.40,.79],[.18,.73],[.07,.63],[.17,.53],[.26,.61],[.68,.84],[.36,.63]];
 async function draw(cv,o){
- const {size,s,rate,photo,design,day:occ,full,rates}=o,[W,H]=SIZES[size];cv.width=W;cv.height=H;const x=cv.getContext('2d');await document.fonts.ready;
- const st=Math.floor(design/30),base=COLORS[design%30],tall=H>1600,pic=photo&&await load(photo),cover=full&&pic;
- const c=cover?{...base,t:base.light?'#fff3cf':base.t,b:'#000000',light:false}:base;
- const top=tall?120:45,bottom=H-(tall?150:45),footer=210,rh=rates?(tall?420:190):0,ry=bottom-footer-rh,lh=tall?280:H>1200?230:170;
- if(cover){const k=Math.max(W/pic.width,H/pic.height);x.drawImage(pic,(W-pic.width*k)/2,(H-pic.height*k)/2,pic.width*k,pic.height*k);
-  [[0,H*.3],[H,ry-220]].forEach(([a,b])=>{const g=x.createLinearGradient(0,a,0,b);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,Math.min(a,b),W,Math.abs(b-a))})}
- else scene(x,W,H,st,c,ry-90);
- x.strokeStyle=c.t;x.lineWidth=3;x.strokeRect(28,28,W-56,H-56);
- const text=(t,y,px,cx=W/2,max=W-120,font="'Cormorant Garamond',serif")=>{x.fillStyle=c.t;x.textAlign='center';x.shadowColor=c.light?'#ffffffaa':'#000000aa';x.shadowBlur=10;x.font=`700 ${px}px ${font}`;x.fillText(t,cx,y,max);x.shadowColor='transparent'};
+ const {size,s,rate,photo,bg,design,day:occ,full,rates,q}=o,[W,H]=SIZES[size];cv.width=W*q;cv.height=H*q;
+ const x=cv.getContext('2d');x.scale(q,q);x.imageSmoothingQuality='high';await document.fonts.ready;
+ const tall=H>1600,pic=photo&&await load(photo),back=bg&&!(full&&pic)&&await load('bg'+bg+'.jpg');
+ const top=tall?90:40,lh=tall?230:H>1200?200:160,hy=top+lh+(tall?82:64),y0=hy+66;
+ const rh=rates?(tall?350:190):0,ry=H-(tall?110:45)-210-rh,zone=ry-y0-20;
+ const fade=(y1,y2,a=.88)=>{const g=x.createLinearGradient(0,y1,0,y2);g.addColorStop(0,`rgba(8,4,12,${a})`);g.addColorStop(1,'rgba(8,4,12,0)');x.fillStyle=g;x.fillRect(0,Math.min(y1,y2),W,Math.abs(y2-y1))};
+ const cover=img=>{const k=Math.max(W/img.width,H/img.height);x.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k)};
  const fit=(img,bx,by,bw,bh)=>{const k=Math.min(bw/img.width,bh/img.height);x.drawImage(img,bx+(bw-img.width*k)/2,by+(bh-img.height*k)/2,img.width*k,img.height*k)};
- const box=(bx,by,bw,bh)=>{x.fillStyle=c.light?'rgba(255,255,255,.6)':'rgba(0,0,0,.45)';x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,28):x.rect(bx,by,bw,bh);x.fill();x.strokeStyle=c.t+'aa';x.stroke()};
- if(c.light){x.fillStyle='#2b1435';x.fillRect(W/2-lh*.6,top,lh*1.2,lh)}
- fit(await load(s.logo||'logo.png'),W/2-lh*.6,top+8,lh*1.2,lh-16);
- const hy=top+lh+(tall?100:72);text(DAYS[occ]||occ,hy,tall?86:62);
- const now=new Date(),tz={timeZone:'Asia/Dubai'};text(now.toLocaleDateString('en-GB',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  |  '+now.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}),hy+48,32,W/2,W-120,'Jost,sans-serif');
- const y0=hy+70,h=ry-y0-(st===3?120:30);
- if(!cover){if(pic){x.shadowColor='#0008';x.shadowBlur=40;fit(pic,80,y0,W-160,h);x.shadowColor='transparent'}else text(s.tag,y0+h/2,56)}
- if(rates){K.forEach((k,i)=>{const bw=tall?465:232,bh=tall?180:135,bx=tall?65+(i%2)*485:58+i*244,by=ry+(tall?Math.floor(i/2)*195:0);box(bx,by,bw,bh);text(k+'K',by+(tall?52:40),tall?46:36,bx+bw/2);text(rate.p[k].toFixed(2),by+(tall?144:108),tall?88:54,bx+bw/2,bw-20,'Jost,sans-serif')});
-  text('AED per gram  |  '+rate.date,ry+rh-6,28,W/2,W-120,'Jost,sans-serif')}
- const fy=bottom-footer;text(s.tag,fy+50,42);text(s.name,fy+95,38);text([s.phone,s.insta].filter(Boolean).join('   '),fy+135,34,W/2,W-120,'Jost,sans-serif');text(s.address,fy+168,28,W/2,W-120,'Jost,sans-serif');if(s.hours)text('Open: '+s.hours,fy+206,30,W/2,W-120,'Jost,sans-serif');
+ if(full&&pic)cover(pic);
+ else if(back){const [a,b]=PHOTOS[bg-1],k=Math.min(W/back.width,zone/((b-a)*back.height)),w=back.width*k,h=back.height*k,l=(W-w)/2,t=y0+zone/2-(a+b)/2*h;
+  x.fillStyle='#0d0812';x.fillRect(0,0,W,H);x.drawImage(back,l,t,w,h);
+  [[t,t+150],[t+h,t+h-150]].forEach(([p,n])=>fade(p,n,1));
+  if(l>1)[[l,l+90],[l+w,l+w-90]].forEach(([p,n])=>{const g=x.createLinearGradient(p,0,n,0);g.addColorStop(0,'#0d0812');g.addColorStop(1,'rgba(13,8,18,0)');x.fillStyle=g;x.fillRect(Math.min(p,n),0,90,H)})}
+ else scene(x,W,H,Math.floor(design/30),COLORS[design%30],ry-90);
+ fade(0,y0+90);fade(H,ry-170,.93);
+ x.strokeStyle='#e8c16a';x.lineWidth=3;x.strokeRect(24,24,W-48,H-48);
+ const gold=(t,y,px,cx=W/2,max=W-110,font="'Cormorant Garamond',serif")=>{const g=x.createLinearGradient(0,y-px,0,y);g.addColorStop(0,'#fff3c4');g.addColorStop(1,'#e6b552');x.fillStyle=g;x.textAlign='center';x.shadowColor='#000';x.shadowBlur=8*q;x.font=`700 ${px}px ${font}`;x.fillText(t,cx,y,max);x.shadowColor='transparent'};
+ const sans='Arial,Helvetica,sans-serif';
+ fit(await load(s.logo||'logo.png'),W/2-lh*.6,top,lh*1.2,lh);
+ gold(DAYS[occ]||occ,hy,tall?84:60);
+ const now=new Date(),tz={timeZone:'Asia/Dubai'};
+ gold(now.toLocaleDateString('en-GB',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  |  '+now.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}),hy+46,32,W/2,W-110,sans);
+ if(pic&&!full)fit(pic,80,y0,W-160,zone);
+ if(rates){K.forEach((k,i)=>{const bw=tall?475:234,bh=tall?150:135,bx=tall?55+(i%2)*495:54+i*246,by=ry+(tall?Math.floor(i/2)*162:0);
+   x.fillStyle='rgba(8,4,12,.78)';x.fillRect(bx,by,bw,bh);x.strokeStyle='#e8c16a';x.strokeRect(bx,by,bw,bh);
+   gold(k+'K',by+(tall?42:38),tall?40:34,bx+bw/2,bw,sans);gold(rate.p[k].toFixed(2),by+(tall?132:112),tall?94:54,bx+bw/2,bw-18,sans)});
+  gold('AED per gram  |  rate of '+rate.date,ry+rh-2,28,W/2,W-110,sans)}
+ const fy=ry+rh;gold(s.tag,fy+52,42);gold(s.name,fy+96,38);gold([s.phone,s.insta].filter(Boolean).join('   '),fy+138,36,W/2,W-110,sans);gold(s.address,fy+172,28,W/2,W-110,sans);if(s.hours)gold('Open: '+s.hours,fy+204,28,W/2,W-110,sans);
 }
 function App(){
- const [rows,setRows]=S([]),[tab,setTab]=S('Home'),[msg,setMsg]=S(''),[user,setUser]=S(!sb),[live,setLive]=S(false);
+ const [rows,setRows]=S([]),[tab,setTab]=S('Poster'),[msg,setMsg]=S(''),[user,setUser]=S(!sb),[live,setLive]=S(false);
  const reload=async()=>setRows(await all());
  const run=async()=>{try{await sync()}catch(e){setMsg('Sync failed: '+e.message)}reload()};
  const write=async(id,kind,data,extra={})=>{await put({id,kind,data,updated:Date.now(),dirty:true,...extra});await reload();run()};
@@ -94,6 +103,8 @@ function App(){
   catch{setLive(false);setMsg('Live price unavailable. Showing your last saved rate, or enter one manually.')}};
  F(()=>{if(sb){sb.auth.getSession().then(r=>setUser(!!r.data.session||(!navigator.onLine&&!!localStorage.owner)));sb.auth.onAuthStateChange((e,se)=>{if(se){localStorage.owner=1;setUser(true)}if(e==='SIGNED_OUT'){delete localStorage.owner;setUser(false)}})}addEventListener('online',run)},[]);
  F(()=>{if(user)(async()=>{await run();await fetchLive()})()},[user]);
+ const fl=R();fl.current=fetchLive;
+ F(()=>{if(!user)return;const f=()=>{if(!document.hidden)fl.current()},t=setInterval(f,300000);document.addEventListener('visibilitychange',f);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',f)}},[user]);
  if(!user)return h`<main><header><img src="logo.png"/></header><form class="box" onSubmit=${async e=>{e.preventDefault();const f=e.target;const {error}=await sb.auth.signInWithPassword({email:f.email.value,password:f.pw.value});setMsg(error?error.message:'')}}><h2>Owner sign in</h2><label>Email<input name="email" type="email" required/></label><label>Password<input name="pw" type="password" required/></label><button>Sign in</button><p class="note">${msg}</p></form></main>`;
  const P={s,rate,by,write,setMsg,hist};
  const stale=rate&&(rate.date!==day()||(rate.source==='live'&&!live));
@@ -106,33 +117,37 @@ function App(){
  ${tab==='Gallery'&&h`<${Gallery} ...${P}/>`}
  ${tab==='History'&&h`<${History} ...${P}/>`}
  ${tab==='Settings'&&h`<${Settings} key=${by('settings')[0]?.updated||0} ...${P}/>`}
- <nav>${['Home','Poster','Gallery','History','Settings'].map(t=>h`<button key=${t} class=${tab===t?'on':''} onClick=${()=>{setTab(t);setMsg('')}}>${t}</button>`)}</nav></main>`;
+ <nav>${['Poster','Home','Gallery','History','Settings'].map(t=>h`<button key=${t} class=${tab===t?'on':''} onClick=${()=>{setTab(t);setMsg('')}}>${t==='Poster'?'Share':t==='Home'?'Rates':t}</button>`)}</nav></main>`;
 }
 function Poster({s,rate,by,write,setMsg}){
- const [size,setSize]=S(Object.keys(SIZES)[0]),[pid,setPid]=S(''),[design,setDesign]=S(0),[occ,setOcc]=S(Object.keys(DAYS)[0]),[own,setOwn]=S(''),[full,setFull]=S(false),[rates,setRates]=S(true),ref=R(),seq=R(Promise.resolve());
- const photo=by('photo').find(p=>p.id===pid)?.img,showRates=rates&&!!rate;
- const paint=()=>seq.current=seq.current.then(()=>draw(ref.current,{size,s,rate,photo,design,day:own||occ,full,rates:showRates})).catch(()=>setMsg('Poster could not be drawn'));
- F(()=>{paint()},[size,pid,design,occ,own,full,showRates,JSON.stringify(rate),JSON.stringify(s)]);
- const out=async share=>{await paint();const url=ref.current.toDataURL('image/png'),name='alzeen-'+Date.now()+'.png';
-  if(share){const bin=atob(url.split(',')[1]),f=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],name,{type:'image/png'});
-   if(!navigator.canShare?.({files:[f]}))return setMsg('Sharing is not supported here. Use Download.');
-   try{await navigator.share({files:[f]})}catch{return}}else await save(url,name);
-  await write('poster-'+Date.now(),'poster',{size,date:day()},{img:url})};
- const pick=d=>setDesign((d+300)%300), st=Math.floor(design/30), col=design%30;
- const sel=(l,v,set,opts)=>h`<label>${l}<select value=${v} onChange=${e=>set(e.target.value)}>${opts.map(([k,n])=>h`<option key=${k} value=${k}>${n}</option>`)}</select></label>`;
- return h`<div>${showRates&&rate.date!==day()&&h`<p class="note">This poster uses the rate of ${rate.date}. Refresh on Home for today.</p>`}
-  ${sel('Special day',occ,setOcc,Object.keys(DAYS).map(k=>[k,k]))}<label>Or type your own heading<input value=${own} onInput=${e=>setOwn(e.target.value)}/></label>
-  ${sel('Jewellery photo (upload in Gallery)',pid,setPid,[['','No photo'],...by('photo').map(p=>[p.id,p.data.name])])}
-  <button class="alt" onClick=${()=>setFull(!full)}>${full?'Photo: full screen':'Photo: on design'}</button><button class="alt" onClick=${()=>setRates(!rates)}>${rates?'Gold rate: shown':'Gold rate: hidden'}</button>
-  ${sel('Design style',st,v=>pick(+v*30+col),STYLES.map((n,i)=>[i,n]))}${sel('Colour',col,v=>pick(st*30+ +v),COLORS.map((c,i)=>[i,c.n]))}
-  <button class="alt" onClick=${()=>pick(design-1)}>Previous</button><button class="alt" onClick=${()=>pick(design+1)}>Next</button> Design ${design+1} of 300
-  ${sel('Size',size,setSize,Object.keys(SIZES).map(k=>[k,k]))}
-  <canvas ref=${ref}></canvas><button onClick=${()=>out(true)}>Share</button><button onClick=${()=>out(false)}>Download</button>
+ const saved=(()=>{try{return JSON.parse(localStorage.look)||{}}catch{return {}}})();
+ const [o,setO]=S({size:Object.keys(SIZES)[0],bg:7,design:0,occ:Object.keys(DAYS)[0],own:'',pid:'',full:false,rates:true,q:2,...saved}),[ready,setReady]=S(false),[tick,setTick]=S(0);
+ const ref=R(),seq=R(Promise.resolve()),file=R(),ver=R(0),set=(k,v)=>setO(p=>({...p,[k]:v}));
+ const photo=by('photo').find(p=>p.id===o.pid)?.img,rates=o.rates&&!!rate;
+ F(()=>{const t=setInterval(()=>setTick(n=>n+1),60000);return()=>clearInterval(t)},[]);
+ F(()=>{const v=++ver.current;setReady(false);try{localStorage.look=JSON.stringify(o)}catch{}
+  seq.current=seq.current.then(async()=>{if(v!==ver.current)return;await draw(ref.current,{...o,s,rate,photo,day:o.own||o.occ,rates});
+   const b=await new Promise(r=>ref.current.toBlob(r,'image/jpeg',.95));if(v!==ver.current)return;file.current=new File([b],'alzeen-gold-rate.jpg',{type:'image/jpeg'});setReady(true)}).catch(()=>setMsg('Poster could not be drawn'))},[o,tick,!!photo,JSON.stringify(rate),JSON.stringify(s)]);
+ const keep=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1080*ref.current.height/ref.current.width;c.getContext('2d').drawImage(ref.current,0,0,c.width,c.height);return write('poster-'+Date.now(),'poster',{size:o.size,date:day()},{img:c.toDataURL('image/jpeg',.9)})};
+ const share=async()=>{const f=file.current;if(!navigator.canShare?.({files:[f]}))return setMsg('Sharing is not supported here. Use Save photo.');try{await navigator.share({files:[f]})}catch{return}await keep()};
+ const down=async()=>{await save(URL.createObjectURL(file.current),file.current.name);await keep()};
+ const sel=(l,k,opts,num)=>h`<label>${l}<select value=${o[k]} onChange=${e=>set(k,num?+e.target.value:e.target.value)}>${opts.map(([v,n])=>h`<option key=${v} value=${v}>${n}</option>`)}</select></label>`;
+ const names=a=>a.map(k=>[k,k]);
+ return h`<div>${rates&&rate.date!==day()&&h`<p class="note">Old rate (${rate.date}). Check the internet and refresh on Home before sharing.</p>`}
+  <button style=${{width:'100%',fontSize:22,padding:16}} disabled=${!ready} onClick=${share}>${ready?'Share rate now':'Preparing…'}</button>
+  <canvas ref=${ref}></canvas><button class="alt" disabled=${!ready} onClick=${down}>Save photo</button>
+  <h2>Background</h2><div style=${{display:'flex',gap:8,overflowX:'auto'}}>${[1,2,3,4,5,6,7,0].map(n=>h`<button key=${n} class="alt" style=${{flex:'none',padding:2,borderRadius:10,borderWidth:o.bg===n?4:1}} onClick=${()=>set('bg',n)}>${n?h`<img src=${'bg'+n+'.jpg'} style=${{width:64,height:96,objectFit:'cover',display:'block',borderRadius:8}}/>`:h`<span style=${{display:'block',width:64,lineHeight:'30px'}}>300 designs</span>`}</button>`)}</div>
+  ${!o.bg&&h`<div>${sel('Design (style and colour)','design',Array.from({length:300},(_,i)=>[i,(i+1)+'. '+STYLES[Math.floor(i/30)]+', '+COLORS[i%30].n]),true)}<button class="alt" onClick=${()=>set('design',(o.design+299)%300)}>Previous</button><button class="alt" onClick=${()=>set('design',(o.design+1)%300)}>Next</button></div>`}
+  <details class="box"><summary>More options</summary>
+  ${sel('Special day','occ',names(Object.keys(DAYS)))}<label>Own heading<input value=${o.own} onInput=${e=>set('own',e.target.value)}/></label>
+  ${sel('My jewellery photo (add in Gallery)','pid',[['','No photo'],...by('photo').map(p=>[p.id,p.data.name])])}
+  <button class="alt" onClick=${()=>set('full',!o.full)}>${o.full?'My photo: full screen':'My photo: on background'}</button><button class="alt" onClick=${()=>set('rates',!o.rates)}>${o.rates?'Gold rate: shown':'Gold rate: hidden'}</button>
+  ${sel('Size','size',names(Object.keys(SIZES)))}${sel('Quality','q',[[1,'HD'],[2,'4K']],true)}</details>
   <h2>Previous posters</h2><${Grid} items=${by('poster')} write=${write}/></div>`;
 }
 function Grid({items,write}){
  const [ask,setAsk]=S('');
- return h`<div class="grid">${items.length?items.map(p=>h`<div key=${p.id}><img src=${p.img}/><small>${p.data.name||p.data.date+' '+p.data.size}</small><br/><button class="alt" onClick=${()=>save(p.img,p.id+(p.kind==='poster'?'.png':'.jpg'))}>Save</button><button class="alt" onClick=${()=>ask===p.id?write(p.id,p.kind,p.data,{deleted:true}):setAsk(p.id)}>${ask===p.id?'Confirm delete':'Delete'}</button></div>`):'Nothing here yet.'}</div>`;
+ return h`<div class="grid">${items.length?items.map(p=>h`<div key=${p.id}><img src=${p.img}/><small>${p.data.name||p.data.date+' '+p.data.size}</small><br/><button class="alt" onClick=${()=>save(p.img,p.id+'.jpg')}>Save</button><button class="alt" onClick=${()=>ask===p.id?write(p.id,p.kind,p.data,{deleted:true}):setAsk(p.id)}>${ask===p.id?'Confirm delete':'Delete'}</button></div>`):'Nothing here yet.'}</div>`;
 }
 function Gallery({by,write,setMsg}){
  const add=async e=>{for(const f of [...e.target.files]){try{await write('photo-'+Date.now()+Math.random().toString(36).slice(2,6),'photo',{name:f.name},{img:await fileImg(f)})}catch(x){setMsg(x.message)}}e.target.value=''};
