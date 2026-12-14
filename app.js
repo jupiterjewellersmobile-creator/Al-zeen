@@ -57,13 +57,16 @@ function scene(x,W,H,st,c,floor){
  if(st===8)for(let i=1;i<45;i++){const a=Math.abs(n(i))*W,b=Math.abs(n(i+50))*H,r=8+Math.abs(n(i+3))*22,q=r*.2;poly([[a,b-r],[a+q,b-q],[a+r,b],[a+q,b+q],[a,b+r],[a-q,b+q],[a-r,b],[a-q,b-q]],c.t+'88')}
  if(st===9)for(let r=200;r<1400;r+=130){x.strokeStyle=c.t+'2a';x.lineWidth=3;x.beginPath();x.arc(W/2,H*.4,r,0,7);x.stroke()}
 }
+const TINTS={'White and gold':['#ffffff','#ebc978'],'Cream':['#fff2d2','#fff2d2'],'White':['#ffffff','#ffffff'],'Soft gold':['#f2d58f','#f2d58f'],'Rose gold':['#f8cbb9','#f8cbb9']};
 const PHOTOS=[[.40,.79],[.18,.73],[.07,.63],[.17,.53],[.26,.61],[.68,.84],[.36,.63]];
 async function draw(cv,o){
- const {size,s,rate,photo,bg,design,day:occ,full,rates,q}=o,[W,H]=SIZES[size];cv.width=W*q;cv.height=H*q;
+ const {size,s,rate,photo,bg,design,day:occ,full,rates,q,tint,whole,other,more,insta,oldHead,oldLine}=o,[W,H]=SIZES[size];cv.width=W*q;cv.height=H*q;
  const x=cv.getContext('2d');x.scale(q,q);x.imageSmoothingQuality='high';await document.fonts.ready;
  const tall=H>1600,pic=photo&&await load(photo),back=bg&&!(full&&pic)&&await load('bg'+bg+'.jpg');
  const top=tall?90:40,lh=tall?230:H>1200?200:160,hy=top+lh+(tall?82:64),y0=hy+66;
- const rh=rates?(tall?350:190):0,ry=H-(tall?110:45)-210-rh,zone=ry-y0-20;
+ const [main,acc]=TINTS[tint]||TINTS['White and gold'],SERIF="'Cormorant Garamond',serif",sans='Arial,Helvetica,sans-serif',m=tall?1:.75;
+ const foot=[[tall?s.tag:'',42,acc,SERIF],[s.name,40,acc,SERIF],[oldHead,40,acc,sans],[oldLine,28,main,sans],[other,30,main,sans],[[s.phone,more,insta||s.insta].filter(Boolean).join('   '),36,main,sans],[s.address,28,main,sans],[s.hours&&'Open: '+s.hours,28,main,sans]].filter(l=>l[0]);
+ const fh=foot.reduce((n,l)=>n+l[1]*1.28*m,16),rh=rates?(tall?350:190):0,ry=H-(tall?100:40)-fh-rh,zone=ry-y0-20;
  const fade=(y1,y2,a=.88)=>{const g=x.createLinearGradient(0,y1,0,y2);g.addColorStop(0,`rgba(8,4,12,${a})`);g.addColorStop(1,'rgba(8,4,12,0)');x.fillStyle=g;x.fillRect(0,Math.min(y1,y2),W,Math.abs(y2-y1))};
  const cover=img=>{const k=Math.max(W/img.width,H/img.height);x.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k)};
  const fit=(img,bx,by,bw,bh)=>{const k=Math.min(bw/img.width,bh/img.height);x.drawImage(img,bx+(bw-img.width*k)/2,by+(bh-img.height*k)/2,img.width*k,img.height*k)};
@@ -75,18 +78,18 @@ async function draw(cv,o){
  else scene(x,W,H,Math.floor(design/30),COLORS[design%30],ry-90);
  fade(0,y0+90);fade(H,ry-170,.93);
  x.strokeStyle='#e8c16a';x.lineWidth=3;x.strokeRect(24,24,W-48,H-48);
- const gold=(t,y,px,cx=W/2,max=W-110,font="'Cormorant Garamond',serif")=>{const g=x.createLinearGradient(0,y-px,0,y);g.addColorStop(0,'#fff3c4');g.addColorStop(1,'#e6b552');x.fillStyle=g;x.textAlign='center';x.shadowColor='#000';x.shadowBlur=8*q;x.font=`700 ${px}px ${font}`;x.fillText(t,cx,y,max);x.shadowColor='transparent'};
- const sans='Arial,Helvetica,sans-serif';
+ const write_=(t,y,px,col=main,font=SERIF,cx=W/2,max=W-110)=>{x.fillStyle=col;x.textAlign='center';x.shadowColor='#000c';x.shadowBlur=5*q;x.font=`700 ${px}px ${font}`;x.fillText(t,cx,y,max);x.shadowColor='transparent'};
  fit(await load(s.logo||'logo.png'),W/2-lh*.6,top,lh*1.2,lh);
- gold(DAYS[occ]||occ,hy,tall?84:60);
- const now=new Date(),tz={timeZone:'Asia/Dubai'};
- gold(now.toLocaleDateString('en-GB',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  |  '+now.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}),hy+46,32,W/2,W-110,sans);
+ write_(DAYS[occ]||occ,hy,tall?84:60,acc);
+ const now=new Date(),tz={timeZone:'Asia/Dubai'},old=rates&&rate.date!==day();
+ /* date is written once: today's time, or the rate's own date if it is old */
+ write_(old?'Rate of '+rate.date:now.toLocaleDateString('en-GB',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  |  '+now.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}),hy+46,32,main,sans);
  if(pic&&!full)fit(pic,80,y0,W-160,zone);
  if(rates){K.forEach((k,i)=>{const bw=tall?475:234,bh=tall?150:135,bx=tall?55+(i%2)*495:54+i*246,by=ry+(tall?Math.floor(i/2)*162:0);
-   x.fillStyle='rgba(8,4,12,.78)';x.fillRect(bx,by,bw,bh);x.strokeStyle='#e8c16a';x.strokeRect(bx,by,bw,bh);
-   gold(k+'K',by+(tall?42:38),tall?40:34,bx+bw/2,bw,sans);gold(rate.p[k].toFixed(2),by+(tall?132:112),tall?94:54,bx+bw/2,bw-18,sans)});
-  gold('AED per gram  |  rate of '+rate.date,ry+rh-2,28,W/2,W-110,sans)}
- const fy=ry+rh;gold(s.tag,fy+52,42);gold(s.name,fy+96,38);gold([s.phone,s.insta].filter(Boolean).join('   '),fy+138,36,W/2,W-110,sans);gold(s.address,fy+172,28,W/2,W-110,sans);if(s.hours)gold('Open: '+s.hours,fy+204,28,W/2,W-110,sans);
+   x.fillStyle='rgba(8,4,12,.78)';x.fillRect(bx,by,bw,bh);x.strokeStyle='#c9a24f';x.strokeRect(bx,by,bw,bh);
+   write_(k+'K',by+(tall?42:38),tall?40:34,acc,sans,bx+bw/2,bw);write_(whole?String(Math.round(rate.p[k])):rate.p[k].toFixed(2),by+(tall?132:112),tall?96:54,main,sans,bx+bw/2,bw-18)});
+  write_('AED per gram',ry+rh-2,28,main,sans)}
+ let fy=ry+rh+8;for(const [t,px,col,font] of foot){fy+=px*1.28*m;write_(t,fy,px*m,col,font)}
 }
 function App(){
  const [rows,setRows]=S([]),[tab,setTab]=S('Poster'),[msg,setMsg]=S(''),[user,setUser]=S(!sb),[live,setLive]=S(false);
@@ -110,7 +113,8 @@ function App(){
  const stale=rate&&(rate.date!==day()||(rate.source==='live'&&!live));
  return h`<main><header><img src=${s.logo||'logo.png'} alt="AL ZEEN"/><p>${s.tag}</p></header><p class="note">${msg}</p>
  ${tab==='Home'&&h`<div>${rate?h`<div class="rates">${K.map(k=>h`<div class="box" key=${k}>${k}K gold<b>${rate.p[k].toFixed(2)}</b>AED / gram</div>`)}</div><p>International spot: USD ${rate.usd.toFixed(2)} per ounce (${rate.source}), ${new Date(rate.at).toLocaleString()}</p>${stale&&h`<p class="note">This is a saved rate, not a current live price.</p>`}`:h`<div class="box">No rate yet. Refresh the live price or enter one below.</div>`}
-  <button onClick=${fetchLive}>Refresh live price</button><button class="alt" onClick=${()=>setTab('Poster')}>Make today’s poster</button>
+  <button onClick=${fetchLive}>Refresh live price</button>
+  <div class="box"><h2>Add AED per gram</h2><div class="rates">${K.map(k=>h`<label key=${k+':'+s.adj[k]}>${k}K + AED<input type="number" step="any" defaultValue=${s.adj[k]} onBlur=${e=>+e.target.value!==+s.adj[k]&&write('settings','settings',{...s,adj:{...s.adj,[k]:+e.target.value||0}})}/></label>`)}</div></div><button class="alt" onClick=${()=>setTab('Poster')}>Make today’s poster</button>
   <form class="box" onSubmit=${e=>{e.preventDefault();const v=+e.target.v.value,u=e.target.u.value;if(!(v>0))return;setLive(false);record(u==='oz'?v:v/s.fx*31.1034768,'manual');setMsg('Manual rate saved')}}><h2>Manual price</h2><label>Price<input name="v" type="number" step="any" min="0" required/></label><label>Unit<select name="u"><option value="oz">USD per ounce</option><option value="g">AED per gram, 24K (before adjustment)</option></select></label><button>Save rate</button></form>
   ${by('photo')[0]&&h`<div class="grid"><img src=${by('photo')[0].img}/></div>`}</div>`}
  ${tab==='Poster'&&h`<${Poster} ...${P}/>`}
@@ -121,7 +125,7 @@ function App(){
 }
 function Poster({s,rate,by,write,setMsg}){
  const saved=(()=>{try{return JSON.parse(localStorage.look)||{}}catch{return {}}})();
- const [o,setO]=S({size:Object.keys(SIZES)[0],bg:7,design:0,occ:Object.keys(DAYS)[0],own:'',pid:'',full:false,rates:true,q:2,...saved}),[ready,setReady]=S(false),[tick,setTick]=S(0);
+ const [o,setO]=S({size:Object.keys(SIZES)[0],bg:7,design:0,occ:Object.keys(DAYS)[0],own:'',pid:'',full:false,rates:true,q:2,tint:'White and gold',whole:false,other:'',more:'',insta:'',oldHead:'WE BUY OLD GOLD',oldLine:'SELL YOUR OLD GOLD OR EXCHANGE IT WITH NEW JEWELLERY',...saved}),[ready,setReady]=S(false),[tick,setTick]=S(0);
  const ref=R(),seq=R(Promise.resolve()),file=R(),ver=R(0),set=(k,v)=>setO(p=>({...p,[k]:v}));
  const photo=by('photo').find(p=>p.id===o.pid)?.img,rates=o.rates&&!!rate;
  F(()=>{const t=setInterval(()=>setTick(n=>n+1),60000);return()=>clearInterval(t)},[]);
@@ -137,12 +141,16 @@ function Poster({s,rate,by,write,setMsg}){
   <button style=${{width:'100%',fontSize:22,padding:16}} disabled=${!ready} onClick=${share}>${ready?'Share rate now':'Preparing…'}</button>
   <canvas ref=${ref}></canvas><button class="alt" disabled=${!ready} onClick=${down}>Save photo</button>
   <h2>Background</h2><div style=${{display:'flex',gap:8,overflowX:'auto'}}>${[1,2,3,4,5,6,7,0].map(n=>h`<button key=${n} class="alt" style=${{flex:'none',padding:2,borderRadius:10,borderWidth:o.bg===n?4:1}} onClick=${()=>set('bg',n)}>${n?h`<img src=${'bg'+n+'.jpg'} style=${{width:64,height:96,objectFit:'cover',display:'block',borderRadius:8}}/>`:h`<span style=${{display:'block',width:64,lineHeight:'30px'}}>300 designs</span>`}</button>`)}</div>
-  ${!o.bg&&h`<div>${sel('Design (style and colour)','design',Array.from({length:300},(_,i)=>[i,(i+1)+'. '+STYLES[Math.floor(i/30)]+', '+COLORS[i%30].n]),true)}<button class="alt" onClick=${()=>set('design',(o.design+299)%300)}>Previous</button><button class="alt" onClick=${()=>set('design',(o.design+1)%300)}>Next</button></div>`}
-  <details class="box"><summary>More options</summary>
-  ${sel('Special day','occ',names(Object.keys(DAYS)))}<label>Own heading<input value=${o.own} onInput=${e=>set('own',e.target.value)}/></label>
+  <div class="box">
+  <label>Colour<select value=${o.design%30} onChange=${e=>setO(p=>({...p,bg:0,design:Math.floor(p.design/30)*30+ +e.target.value}))}>${COLORS.map((c,i)=>h`<option key=${i} value=${i}>${c.n}</option>`)}</select></label>
+  <label>Design style (30 colours × 10 styles = 300)<select value=${Math.floor(o.design/30)} onChange=${e=>setO(p=>({...p,bg:0,design:+e.target.value*30+p.design%30}))}>${STYLES.map((n,i)=>h`<option key=${i} value=${i}>${n}</option>`)}</select></label>
+  ${sel('Font colour','tint',names(Object.keys(TINTS)))}
+  <label>Rate style<select value=${o.whole?1:0} onChange=${e=>set('whole',e.target.value==='1')}><option value="0">With decimals (440.25)</option><option value="1">Whole number (440)</option></select></label>
+  ${sel('Download quality','q',[[1,'HD (1080)'],[2,'4K (2160)']],true)}${sel('Size','size',names(Object.keys(SIZES)))}
+  <h2>Add to poster</h2>${sel('Special day','occ',names(Object.keys(DAYS)))}
+  ${[['own','Own special day or offer text'],['other','Any other line'],['more','More contact numbers'],['insta','Instagram ID'],['oldHead','Old gold heading'],['oldLine','Old gold line']].map(([k,l])=>h`<label key=${k}>${l}<input value=${o[k]} onInput=${e=>set(k,e.target.value)}/></label>`)}
   ${sel('My jewellery photo (add in Gallery)','pid',[['','No photo'],...by('photo').map(p=>[p.id,p.data.name])])}
-  <button class="alt" onClick=${()=>set('full',!o.full)}>${o.full?'My photo: full screen':'My photo: on background'}</button><button class="alt" onClick=${()=>set('rates',!o.rates)}>${o.rates?'Gold rate: shown':'Gold rate: hidden'}</button>
-  ${sel('Size','size',names(Object.keys(SIZES)))}${sel('Quality','q',[[1,'HD'],[2,'4K']],true)}</details>
+  <button class="alt" onClick=${()=>set('full',!o.full)}>${o.full?'My photo: full screen':'My photo: on background'}</button><button class="alt" onClick=${()=>set('rates',!o.rates)}>${o.rates?'Gold rate: shown':'Gold rate: hidden'}</button></div>
   <h2>Previous posters</h2><${Grid} items=${by('poster')} write=${write}/></div>`;
 }
 function Grid({items,write}){
