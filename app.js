@@ -1,7 +1,7 @@
 const {useState:S,useEffect:F,useRef:R}=React, h=htm.bind(React.createElement);
 const sb=CONFIG.url&&window.supabase?supabase.createClient(CONFIG.url,CONFIG.anonKey):null;
 const K=[24,22,21,18];
-const DEF={name:'AL ZEEN Gold & Diamond Jewellery',tag:'Shine Brighter… With Al Zeen.',phone:'',address:'',insta:'',fx:3.6725,adj:{24:0,22:0,21:0,18:0},logo:''};
+const DEF={name:'AL ZEEN Gold & Diamond Jewellery',tag:'Shine Brighter… With Al Zeen.',phone:'',address:'',insta:'',hours:'',fx:3.6725,adj:{24:0,22:0,21:0,18:0},logo:''};
 const calc=(usd,fx,adj)=>Object.fromEntries(K.map(k=>[k,Math.round((usd*fx/31.1034768*k/24+(+adj[k]||0))*100)/100]));
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
 /* local database (works offline) */
@@ -36,22 +36,48 @@ async function save(url,name){
  if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();
 }
-const SIZES={'WhatsApp Status':[1080,1920],'Instagram Story':[1080,1920],Portrait:[1080,1350],Square:[1080,1080]};
-async function draw(c,size,s,rate,photo,title){
- const [W,H]=SIZES[size];c.width=W;c.height=H;const x=c.getContext('2d');await document.fonts.ready;
- const g=x.createLinearGradient(0,0,W,H);['#1c0836','#4b1d82','#220a42','#3d1670','#150528'].forEach((v,i)=>g.addColorStop(i/4,v));x.fillStyle=g;x.fillRect(0,0,W,H);
- x.strokeStyle='#e8c16a';x.lineWidth=6;x.strokeRect(28,28,W-56,H-56);x.lineWidth=2;x.strokeRect(44,44,W-88,H-88);
- const pad=H>1800?150:60, sq=H<1200;
+const SIZES={'WhatsApp / Story / TikTok / Snapchat':[1080,1920],'Instagram / Facebook post':[1080,1350],Square:[1080,1080]};
+const STYLES=['Silk','Layers','Fold','Podium','Arch','Sun light','Bokeh','Curtain','Sparkle','Rings'];
+/* name, centre, edge, font colour */
+const COLORS=`Royal purple,5b2591,1c0836,fbe7ad;Plum,6e1f5c,260a20,ffd9a0;Navy,14386b,040b1d,f6dc9a;Midnight blue,233a5e,0b1424,ffffff;Emerald,11605a,02211f,f7e3a6;Olive,65743f,1d2410,fff3cf;Forest,2f6b3c,0a2110,f4e7b0;Teal,16808a,05282d,ffffff;Wine,7d1831,24050e,ffdf9e;Ruby,a3162f,3a0610,fff0c2;Maroon,6b2320,1f0807,f3d18b;Coffee,7a4330,26120b,ffe6bd;Terracotta,b0613f,3d1b10,fff4e0;Bronze,8a6a2c,2a1d07,fff6d5;Black gold,3a3226,080706,e8c16a;Charcoal,4a4a52,111114,ffffff;Slate,4d6075,151d27,f4f7ff;Indigo,39348c,0f0d30,ffe39b;Violet,7b3fb5,2a0d47,ffffff;Magenta,a8246f,35061f,ffe8f1;Peacock,0d5f86,031c2b,ffe9a8;Blush pink,f8c9cd,e79aa3,5a1030;Rose,f3d3c8,cf9c8c,4a1c14;Ivory,fffaf0,e6d5b3,5a3a0a;Champagne,f7e7c4,cfae72,3b2606;Pearl,f7f7fa,c9ccd8,1d2346;Sky,d9efff,8fbfe6,0c2e57;Mint,dcf5e8,93cdb2,0d3d2b;Lavender,eadcff,b49ae0,2f1158;Peach,ffe0c2,f2a877,4d1f05`.split(';').map(c=>{const [n,a,b,t]=c.split(',');return{n,a:'#'+a,b:'#'+b,t:'#'+t,light:parseInt(a.slice(0,2),16)>200}});
+const DAYS={'Today’s gold rate':'','Eid Al Fitr':'Eid Mubarak','Eid Al Adha':'Eid Al Adha Mubarak','Ramadan':'Ramadan Kareem','UAE National Day':'Happy UAE National Day','New Year':'Happy New Year','Christmas':'Merry Christmas','Onam':'Happy Onam','Vishu':'Happy Vishu','Diwali':'Happy Diwali','Akshaya Tritiya':'Happy Akshaya Tritiya','Valentine’s Day':'Happy Valentine’s Day','Mother’s Day':'Happy Mother’s Day','Wedding season':'Wedding Collection','New arrivals':'New Arrivals','Special offer':'Special Offer'};
+function scene(x,W,H,st,c,floor){
+ const g=x.createRadialGradient(W/2,H*.38,50,W/2,H*.45,H*.75);g.addColorStop(0,c.a);g.addColorStop(1,c.b);x.fillStyle=g;x.fillRect(0,0,W,H);
+ const hi='rgba(255,255,255,.09)',lo='rgba(0,0,0,.2)',n=i=>(Math.sin(i*91.7+st)*43758.5)%1;
+ const poly=(p,f)=>{x.fillStyle=f;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.fill()};
+ const dot=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+ if(st===0)for(let i=0;i<6;i++){const y=i*H/5;x.fillStyle=i%2?hi:lo;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(W*.3,y+330,W*.7,y-200,W,y+90);x.lineTo(W,y+230);x.bezierCurveTo(W*.7,y,W*.3,y+470,0,y+150);x.fill()}
+ if(st===1){x.shadowColor='#0009';x.shadowBlur=50;x.shadowOffsetY=20;[.72,.5,.28].forEach((k,i)=>poly([[0,0],[W,0],[W,H*k],[W*.8,H*(k+.06)],[0,H*(k-.04)]],i%2?c.b+'aa':c.a+'aa'));x.shadowColor='transparent'}
+ if(st===2){x.shadowColor='#000c';x.shadowBlur=60;x.shadowOffsetY=30;poly([[0,0],[W,0],[W,H*.1],[0,H*.27]],c.a);x.shadowColor='transparent'}
+ if(st===3)[[430,0],[300,-55]].forEach(([r,dy])=>{const y=floor+dy;x.fillStyle=c.b;x.beginPath();x.ellipse(W/2,y+55,r,55,0,0,7);x.fill();x.fillRect(W/2-r,y,r*2,55);x.fillStyle=c.a;x.beginPath();x.ellipse(W/2,y,r,55,0,0,7);x.fill();x.strokeStyle=c.t+'66';x.lineWidth=3;x.stroke()});
+ if(st===4){[[400,lo],[350,hi]].forEach(([r,f])=>{x.fillStyle=f;x.beginPath();x.arc(W/2,H*.2+r,r,Math.PI,0);x.lineTo(W/2+r,floor);x.lineTo(W/2-r,floor);x.fill()})}
+ if(st===5)for(let i=0;i<7;i++){const a=i*260-500;poly([[a,0],[a+90,0],[a+800,H],[a+650,H]],hi)}
+ if(st===6)for(let i=1;i<60;i++)dot(Math.abs(n(i))*W,Math.abs(n(i+70))*H,12+Math.abs(n(i+9))*55,c.t+'18');
+ if(st===7)for(let a=0;a<W;a+=135){const v=x.createLinearGradient(a,0,a+135,0);v.addColorStop(0,lo);v.addColorStop(.5,hi);v.addColorStop(1,lo);x.fillStyle=v;x.fillRect(a,0,135,H)}
+ if(st===8)for(let i=1;i<45;i++){const a=Math.abs(n(i))*W,b=Math.abs(n(i+50))*H,r=8+Math.abs(n(i+3))*22,q=r*.2;poly([[a,b-r],[a+q,b-q],[a+r,b],[a+q,b+q],[a,b+r],[a-q,b+q],[a-r,b],[a-q,b-q]],c.t+'88')}
+ if(st===9)for(let r=200;r<1400;r+=130){x.strokeStyle=c.t+'2a';x.lineWidth=3;x.beginPath();x.arc(W/2,H*.4,r,0,7);x.stroke()}
+}
+async function draw(cv,o){
+ const {size,s,rate,photo,design,day:occ,full,rates}=o,[W,H]=SIZES[size];cv.width=W;cv.height=H;const x=cv.getContext('2d');await document.fonts.ready;
+ const st=Math.floor(design/30),base=COLORS[design%30],tall=H>1600,pic=photo&&await load(photo),cover=full&&pic;
+ const c=cover?{...base,t:base.light?'#fff3cf':base.t,b:'#000000',light:false}:base;
+ const top=tall?120:45,bottom=H-(tall?150:45),footer=210,rh=rates?(tall?420:190):0,ry=bottom-footer-rh,lh=tall?280:H>1200?230:170;
+ if(cover){const k=Math.max(W/pic.width,H/pic.height);x.drawImage(pic,(W-pic.width*k)/2,(H-pic.height*k)/2,pic.width*k,pic.height*k);
+  [[0,H*.3],[H,ry-220]].forEach(([a,b])=>{const g=x.createLinearGradient(0,a,0,b);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,Math.min(a,b),W,Math.abs(b-a))})}
+ else scene(x,W,H,st,c,ry-90);
+ x.strokeStyle=c.t;x.lineWidth=3;x.strokeRect(28,28,W-56,H-56);
+ const text=(t,y,px,cx=W/2,max=W-120,font="'Cormorant Garamond',serif")=>{x.fillStyle=c.t;x.textAlign='center';x.shadowColor=c.light?'#ffffffaa':'#000000aa';x.shadowBlur=10;x.font=`700 ${px}px ${font}`;x.fillText(t,cx,y,max);x.shadowColor='transparent'};
  const fit=(img,bx,by,bw,bh)=>{const k=Math.min(bw/img.width,bh/img.height);x.drawImage(img,bx+(bw-img.width*k)/2,by+(bh-img.height*k)/2,img.width*k,img.height*k)};
- const text=(t,y,px,col='#fbe7ad',cx=W/2,max=W-130)=>{x.fillStyle=col;x.textAlign='center';x.font=`700 ${px}px 'Cormorant Garamond',serif`;x.fillText(t,cx,y,max)};
- const lh=sq?220:300;fit(await load(s.logo||'logo.png'),0,pad,W,lh);
- let y=pad+lh+60;text(title,y,sq?46:60);
- const bottom=H-pad, ry=bottom-(sq?330:400);
- if(photo)fit(await load(photo),90,y+25,W-180,ry-y-50);else text(s.tag,(y+ry)/2,54,'#e8c16a');
- K.forEach((k,i)=>{const bx=70+i*238;x.strokeStyle='#e8c16a';x.strokeRect(bx,ry,226,140);text(k+'K',ry+48,40,'#e8c16a',bx+113);text(rate.p[k].toFixed(2),ry+110,50,'#fff',bx+113,210)});
- text('AED per gram, rate of '+rate.date,ry+185,30,'#d9c4f5');
- text(s.tag,ry+240,sq?36:44);text(s.name,ry+290,30,'#fff');
- text([s.phone,s.insta].filter(Boolean).join('   '),ry+330,30,'#e8c16a');text(s.address,ry+368,26,'#d9c4f5');
+ const box=(bx,by,bw,bh)=>{x.fillStyle=c.light?'rgba(255,255,255,.6)':'rgba(0,0,0,.45)';x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,28):x.rect(bx,by,bw,bh);x.fill();x.strokeStyle=c.t+'aa';x.stroke()};
+ if(c.light){x.fillStyle='#2b1435';x.fillRect(W/2-lh*.6,top,lh*1.2,lh)}
+ fit(await load(s.logo||'logo.png'),W/2-lh*.6,top+8,lh*1.2,lh-16);
+ const hy=top+lh+(tall?100:72);text(DAYS[occ]||occ,hy,tall?86:62);
+ const now=new Date(),tz={timeZone:'Asia/Dubai'};text(now.toLocaleDateString('en-GB',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  |  '+now.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}),hy+48,32,W/2,W-120,'Jost,sans-serif');
+ const y0=hy+70,h=ry-y0-(st===3?120:30);
+ if(!cover){if(pic){x.shadowColor='#0008';x.shadowBlur=40;fit(pic,80,y0,W-160,h);x.shadowColor='transparent'}else text(s.tag,y0+h/2,56)}
+ if(rates){K.forEach((k,i)=>{const bw=tall?465:232,bh=tall?180:135,bx=tall?65+(i%2)*485:58+i*244,by=ry+(tall?Math.floor(i/2)*195:0);box(bx,by,bw,bh);text(k+'K',by+(tall?52:40),tall?46:36,bx+bw/2);text(rate.p[k].toFixed(2),by+(tall?144:108),tall?88:54,bx+bw/2,bw-20,'Jost,sans-serif')});
+  text('AED per gram  |  '+rate.date,ry+rh-6,28,W/2,W-120,'Jost,sans-serif')}
+ const fy=bottom-footer;text(s.tag,fy+50,42);text(s.name,fy+95,38);text([s.phone,s.insta].filter(Boolean).join('   '),fy+135,34,W/2,W-120,'Jost,sans-serif');text(s.address,fy+168,28,W/2,W-120,'Jost,sans-serif');if(s.hours)text('Open: '+s.hours,fy+206,30,W/2,W-120,'Jost,sans-serif');
 }
 function App(){
  const [rows,setRows]=S([]),[tab,setTab]=S('Home'),[msg,setMsg]=S(''),[user,setUser]=S(!sb),[live,setLive]=S(false);
@@ -83,16 +109,25 @@ function App(){
  <nav>${['Home','Poster','Gallery','History','Settings'].map(t=>h`<button key=${t} class=${tab===t?'on':''} onClick=${()=>{setTab(t);setMsg('')}}>${t}</button>`)}</nav></main>`;
 }
 function Poster({s,rate,by,write,setMsg}){
- const [size,setSize]=S('WhatsApp Status'),[pid,setPid]=S(''),[title,setTitle]=S('Today’s Gold Rate'),ref=R(),seq=R(Promise.resolve());
- const photo=by('photo').find(p=>p.id===pid)?.img;
- F(()=>{if(rate)seq.current=seq.current.then(()=>draw(ref.current,size,s,rate,photo,title)).catch(()=>setMsg('Poster could not be drawn'))},[size,pid,title,JSON.stringify(rate),JSON.stringify(s)]);
- if(!rate)return h`<div class="box">Add a gold rate on Home first.</div>`;
- const make=async()=>{await seq.current;const url=ref.current.toDataURL('image/png');await save(url,'alzeen-'+rate.date+'.png');await write('poster-'+Date.now(),'poster',{size,date:rate.date},{img:url});setMsg('Poster saved')};
- return h`<div>${rate.date!==day()&&h`<p class="note">This poster uses the rate of ${rate.date}. Refresh on Home for today.</p>`}
-  <label>Format<select value=${size} onChange=${e=>setSize(e.target.value)}>${Object.keys(SIZES).map(k=>h`<option key=${k}>${k}</option>`)}</select></label>
-  <label>Heading<input value=${title} onInput=${e=>setTitle(e.target.value)}/></label>
-  <label>Jewellery photo<select value=${pid} onChange=${e=>setPid(e.target.value)}><option value="">No photo</option>${by('photo').map(p=>h`<option key=${p.id} value=${p.id}>${p.data.name}</option>`)}</select></label>
-  <button onClick=${make}>Download PNG</button><canvas ref=${ref}></canvas>
+ const [size,setSize]=S(Object.keys(SIZES)[0]),[pid,setPid]=S(''),[design,setDesign]=S(0),[occ,setOcc]=S(Object.keys(DAYS)[0]),[own,setOwn]=S(''),[full,setFull]=S(false),[rates,setRates]=S(true),ref=R(),seq=R(Promise.resolve());
+ const photo=by('photo').find(p=>p.id===pid)?.img,showRates=rates&&!!rate;
+ const paint=()=>seq.current=seq.current.then(()=>draw(ref.current,{size,s,rate,photo,design,day:own||occ,full,rates:showRates})).catch(()=>setMsg('Poster could not be drawn'));
+ F(()=>{paint()},[size,pid,design,occ,own,full,showRates,JSON.stringify(rate),JSON.stringify(s)]);
+ const out=async share=>{await paint();const url=ref.current.toDataURL('image/png'),name='alzeen-'+Date.now()+'.png';
+  if(share){const bin=atob(url.split(',')[1]),f=new File([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],name,{type:'image/png'});
+   if(!navigator.canShare?.({files:[f]}))return setMsg('Sharing is not supported here. Use Download.');
+   try{await navigator.share({files:[f]})}catch{return}}else await save(url,name);
+  await write('poster-'+Date.now(),'poster',{size,date:day()},{img:url})};
+ const pick=d=>setDesign((d+300)%300), st=Math.floor(design/30), col=design%30;
+ const sel=(l,v,set,opts)=>h`<label>${l}<select value=${v} onChange=${e=>set(e.target.value)}>${opts.map(([k,n])=>h`<option key=${k} value=${k}>${n}</option>`)}</select></label>`;
+ return h`<div>${showRates&&rate.date!==day()&&h`<p class="note">This poster uses the rate of ${rate.date}. Refresh on Home for today.</p>`}
+  ${sel('Special day',occ,setOcc,Object.keys(DAYS).map(k=>[k,k]))}<label>Or type your own heading<input value=${own} onInput=${e=>setOwn(e.target.value)}/></label>
+  ${sel('Jewellery photo (upload in Gallery)',pid,setPid,[['','No photo'],...by('photo').map(p=>[p.id,p.data.name])])}
+  <button class="alt" onClick=${()=>setFull(!full)}>${full?'Photo: full screen':'Photo: on design'}</button><button class="alt" onClick=${()=>setRates(!rates)}>${rates?'Gold rate: shown':'Gold rate: hidden'}</button>
+  ${sel('Design style',st,v=>pick(+v*30+col),STYLES.map((n,i)=>[i,n]))}${sel('Colour',col,v=>pick(st*30+ +v),COLORS.map((c,i)=>[i,c.n]))}
+  <button class="alt" onClick=${()=>pick(design-1)}>Previous</button><button class="alt" onClick=${()=>pick(design+1)}>Next</button> Design ${design+1} of 300
+  ${sel('Size',size,setSize,Object.keys(SIZES).map(k=>[k,k]))}
+  <canvas ref=${ref}></canvas><button onClick=${()=>out(true)}>Share</button><button onClick=${()=>out(false)}>Download</button>
   <h2>Previous posters</h2><${Grid} items=${by('poster')} write=${write}/></div>`;
 }
 function Grid({items,write}){
@@ -110,7 +145,7 @@ function History({hist,setMsg}){
 function Settings({s,write,setMsg}){
  const [f,setF]=S(s),set=(k,v)=>setF(o=>({...o,[k]:v}));
  const inp=(k,l,t='text')=>h`<label>${l}<input type=${t} step="any" value=${f[k]} onInput=${e=>set(k,e.target.value)}/></label>`;
- return h`<div class="box"><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','Phone')}${inp('address','Address')}${inp('insta','Instagram')}${inp('fx','AED for 1 USD','number')}
+ return h`<div class="box"><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','Phone')}${inp('address','Address')}${inp('insta','Instagram')}${inp('hours','Shop opening time (example: 9 AM to 10 PM)')}${inp('fx','AED for 1 USD','number')}
   <h2>Add AED per gram</h2>${K.map(k=>h`<label key=${k}>${k}K adjustment<input type="number" step="any" value=${f.adj[k]} onInput=${e=>set('adj',{...f.adj,[k]:e.target.value})}/></label>`)}
   <label>Replace logo<input type="file" accept="image/*" onChange=${async e=>e.target.files[0]&&set('logo',await fileImg(e.target.files[0],700))}/></label>
   <button onClick=${async()=>{if(!(+f.fx>0))return setMsg('Enter a valid USD to AED rate');await write('settings','settings',{...f,fx:+f.fx});setMsg('Settings saved')}}>Save settings</button>
