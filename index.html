@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AL ZEEN GOLD STUDIO</title><meta name="theme-color" content="#2e1054">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--g:#e8c16a;--g2:#fbe7ad;--p:#2e1054;--ink:#f8f1ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:16px Jost,sans-serif;color:var(--ink);min-height:100vh;background:#1c0836 repeating-linear-gradient(115deg,#ffffff00 0,#b678ff24 90px,#ffffff00 190px) fixed}
+main{max-width:720px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 14px 110px}
+h1,h2{font-family:'Cormorant Garamond',serif;color:var(--g2);margin:10px 0}
+header{text-align:center}header img{width:170px}header p{margin:4px;font:600 20px 'Cormorant Garamond',serif;color:var(--g)}
+.box{border:1px solid var(--g);border-radius:18px;padding:14px;margin:12px 0;background:#2e1054cc;box-shadow:inset 0 0 0 4px #2e1054,inset 0 0 0 5px #e8c16a55}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rates .box{margin:0;text-align:center}
+.rates b{display:block;font:700 30px 'Cormorant Garamond',serif;color:var(--g2)}
+label{display:block;margin:9px 0;font-size:14px}
+input,select{width:100%;padding:11px;margin-top:4px;border-radius:10px;border:1px solid #e8c16a88;background:#170629;color:var(--ink);font:16px Jost}
+button{padding:11px 16px;margin:4px 4px 4px 0;border:0;border-radius:30px;background:linear-gradient(#fbe7ad,#c9973a);color:#2b0f4a;font:500 15px Jost;box-shadow:0 0 14px #e8c16a55;cursor:pointer}
+button.alt{background:none;color:var(--g2);border:1px solid var(--g);box-shadow:none}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#170629f2;border-top:1px solid var(--g);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:130px;background:none;color:#cdb8e8;box-shadow:none;margin:0;padding:8px 2px;font-size:13px}
+nav button.on{background:linear-gradient(#fbe7ad,#c9973a);color:#2b0f4a}
+canvas,.grid img{width:100%;border-radius:12px;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.note{color:#ffd98a;font-size:14px}table{width:100%;font-size:13px;border-collapse:collapse;text-align:right}td,th{padding:6px 2px;border-bottom:1px solid #ffffff22}
+</style></head><body><div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
