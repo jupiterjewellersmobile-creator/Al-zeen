@@ -14,7 +14,7 @@
 The anon key is meant to be public; row level security protects the data. Never use service_role here.
 
 ## Prices
-Live spot gold comes from api.gold-api.com (no key needed). Per gram = USD/oz x 3.6725 / 31.1034768 x karat/24 + your adjustment.
+Live spot gold comes from api.gold-api.com (no key needed). Per gram = USD/oz x 13.7628 / 116.64 x purity (24K 1, 22K .920, 21K .875, 18K .750) + your adjustment.
 This is the international rate, not the UAE retail board rate: set adjustments in Settings to match your market.
 History keeps one rate per day (Dubai date), on days the app is opened or a rate is entered.
 

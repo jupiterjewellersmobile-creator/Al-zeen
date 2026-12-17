@@ -1,11 +1,14 @@
 const {useState:S,useEffect:F,useRef:R}=React, h=htm.bind(React.createElement);
 const sb=CONFIG.url&&window.supabase?supabase.createClient(CONFIG.url,CONFIG.anonKey):null;
 const K=[24,22,21,18];
-const DEF={name:'AL ZEEN Gold & Diamond Jewellery',tag:'Shine Brighter… With Al Zeen.',phone:'',address:'',insta:'',wa:'',hours:'',fx:3.6725,adj:{24:0,22:0,21:0,18:0},logo:''};
+const DEF={name:'AL ZEEN Gold & Diamond Jewellery',tag:'Shine Brighter… With Al Zeen.',phone:'',address:'',insta:'',fb:'',snap:'',tiktok:'',wa:'',hours:'',fx:3.6725,adj:{24:0,22:0,21:0,18:0},logo:''};
 /* shop formula: 24ct = dollar x 13.7628 / 116.64; other carats are a share of 24ct */
 const PURITY={24:1,22:.920,21:.875,18:.750};
 const calc=(usd,fx,adj)=>Object.fromEntries(K.map(k=>[k,Math.round((usd*13.7628/116.64*PURITY[k]+(+adj[k]||0)+1e-9)*100)/100]));
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'});
+/* live gold price (USD per ounce): main source, then backup */
+const SOURCES=[['https://api.gold-api.com/price/XAU',j=>j.price],
+ ['https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD',j=>j[0].spreadProfilePrices[0].bid]];
 /* local database (works offline) */
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('alzeen',1);r.onupgradeneeded=()=>r.result.createObjectStore('r',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(mode,f)=>{const d=await idb;return new Promise((ok,no)=>{const t=d.transaction('r',mode),q=f(t.objectStore('r'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
@@ -64,13 +67,15 @@ const PHOTOS=[[.40,.79],[.18,.73],[.07,.63],[.17,.53],[.26,.61],[.68,.84],[.36,.
 /* font for each special day */
 const FONTS={'Eid Al Fitr':'Amiri','Eid Al Adha':'Amiri','Ramadan':'Amiri','UAE National Day':'Cinzel','New Year':'Cinzel Decorative','Christmas':'Mountains of Christmas','Onam':'Berkshire Swash','Vishu':'Berkshire Swash','Diwali':'Cinzel Decorative','Akshaya Tritiya':'Cinzel Decorative','Valentine’s Day':'Great Vibes','Mother’s Day':'Great Vibes','Wedding season':'Great Vibes','New arrivals':'Oswald','Special offer':'Oswald'};
 const shade=(hex,n)=>{const k=[.55,.65,.75,.87,1,1.08,1.16,1.24,1.32,1.4][n];return'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join('')};
+/* social IDs: filled ones only, two on each line */
+const pairs=list=>{const t=list.filter(l=>l[1]).map(([n,v])=>n+': '+v),out=[];for(let i=0;i<t.length;i+=2)out.push(t.slice(i,i+2).join('   |   '));return out};
 async function draw(cv,o){
  const {size,s,rate,photo,bg,design,tone,day:occ,own,full,rates,q,tint,whole,extra,old}=o,[W,H]=SIZES[size];cv.width=W*q;cv.height=H*q;
  const x=cv.getContext('2d');x.scale(q,q);x.imageSmoothingQuality='high';
  const head=own||DAYS[occ],font=own?'Cormorant Garamond':FONTS[occ]||'Cormorant Garamond';
  try{await document.fonts.load(`700 60px "${font}"`,head||'A');await document.fonts.ready}catch{}
  const m=Math.min(1,H/1920),tall=H>1600,[main,acc]=TINTS[tint]||TINTS['Classic gold'],SERIF="'Times New Roman',Tinos,serif",TITLE="'Cormorant Garamond',serif";
- const lines=[['pin','Address: ',s.address],['tel','Contact Number: ',s.phone],['wa','WhatsApp Number: ',s.wa||s.phone]].concat(extra.filter(Boolean).map(t=>['','',t]));
+ const lines=[['','📍 Address: ',s.address],['','📞 Contact Number: ',s.phone],['','💬 WhatsApp: ',s.wa||s.phone]].filter(l=>l[2]).concat(extra.filter(Boolean).map(t=>['','',t]));
  const lh=52*m,bottom=H-(tall?80:45*m),cy=bottom-lines.length*lh,boxTop=rates?cy-360*m:cy-40*m,titleY=boxTop-(rates?80*m:20);
  const top=tall?80:30*m,logoH=330*m,y0=top+logoH+(head?95*m:15),zone=titleY-70*m-y0;
  const pic=photo&&await load(photo),back=bg&&!(full&&pic)&&await load('bg'+bg+'.jpg'),base=COLORS[design%30];
@@ -116,15 +121,22 @@ function App(){
  const hist=by('rate').sort((a,b)=>b.data.date.localeCompare(a.data.date)), cur=hist[0]?.data;
  const rate=cur&&{...cur,p:calc(cur.usd,s.fx,s.adj)};
  const record=async(usd,source)=>{if(source==='manual')localStorage.manual=day();const d=day();await write('rate-'+d,'rate',{date:d,at:new Date().toISOString(),usd,source,p:calc(usd,s.fx,s.adj)})};
- const fetchLive=async(force)=>{if(force)delete localStorage.manual;else if(localStorage.manual===day())return;try{const r=await fetch('https://api.gold-api.com/price/XAU',{cache:'no-store'});const j=await r.json();if(!r.ok||!(j.price>0))throw 0;
-   const fresh=(await all()).find(x=>x.kind==='settings')?.data;Object.assign(s,fresh);await record(j.price,'live');setLive(true);setMsg('')}
-  catch{setLive(false);setMsg('Live price unavailable. Showing your last saved rate, or enter one manually.')}};
+ const [spot,setSpot]=S(null);
+ const fetchLive=async(force)=>{if(force)delete localStorage.manual;let price,why='';
+  for(const [url,read] of SOURCES){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
+   try{const r=await fetch(url,{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);const v=+read(await r.json());if(!(v>0))throw Error('no price');price=v}
+   catch(e){why=e.name==='AbortError'?'timeout':e.message}finally{clearTimeout(t)}
+   if(price)break}
+  if(!price){setLive(false);setMsg('Live price unavailable ('+why+'). Check internet, or enter the dollar rate manually.');return}
+  setSpot({price,at:new Date()});setMsg('');
+  if(localStorage.manual===day())return;
+  try{const fresh=(await all()).find(x=>x.kind==='settings')?.data;Object.assign(s,fresh);await record(price,'live');setLive(true)}catch(e){setMsg('Rate could not be saved: '+e.message)}};
  F(()=>{if(sb){sb.auth.getSession().then(r=>setUser(!!r.data.session||(!navigator.onLine&&!!localStorage.owner)));sb.auth.onAuthStateChange((e,se)=>{if(se){localStorage.owner=1;setUser(true)}if(e==='SIGNED_OUT'){delete localStorage.owner;setUser(false)}})}addEventListener('online',run)},[]);
  F(()=>{if(user)(async()=>{await run();await fetchLive()})()},[user]);
  const fl=R();fl.current=fetchLive;
  F(()=>{if(!user)return;const f=()=>{if(!document.hidden)fl.current()},t=setInterval(f,300000);document.addEventListener('visibilitychange',f);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',f)}},[user]);
  if(!user)return h`<main><header><img src="logo.png"/></header><form class="box" onSubmit=${async e=>{e.preventDefault();const f=e.target;const {error}=await sb.auth.signInWithPassword({email:f.email.value,password:f.pw.value});setMsg(error?error.message:'')}}><h2>Owner sign in</h2><label>Email<input name="email" type="email" required/></label><label>Password<input name="pw" type="password" required/></label><button>Sign in</button><p class="note">${msg}</p></form></main>`;
- const P={s,rate,by,write,setMsg,hist,live,record,fetchLive};
+ const P={s,rate,by,write,setMsg,hist,live,record,fetchLive,spot};
  const stale=rate&&(rate.date!==day()||(rate.source==='live'&&!live));
  return h`<main><header><img src=${s.logo||'logo.png'} alt="AL ZEEN"/><p>${s.tag}</p></header><p class="note">${msg}</p>
  ${tab==='Home'&&h`<div>${rate?h`<div class="rates">${K.map(k=>h`<div class="box" key=${k}>${k}K gold<b>${rate.p[k].toFixed(2)}</b>AED / gram</div>`)}</div><p>International spot: USD ${rate.usd.toFixed(2)} per ounce (${rate.source}), ${new Date(rate.at).toLocaleString()}</p>${stale&&h`<p class="note">This is a saved rate, not a current live price.</p>`}`:h`<div class="box">No rate yet. Refresh the live price or enter one below.</div>`}
@@ -138,14 +150,14 @@ function App(){
  ${tab==='Settings'&&h`<${Settings} key=${by('settings')[0]?.updated||0} ...${P}/>`}
  <nav>${['Poster','Home','Gallery','History','Settings'].map(t=>h`<button key=${t} class=${tab===t?'on':''} onClick=${()=>{setTab(t);setMsg('')}}>${t==='Poster'?'Share':t==='Home'?'Rates':t}</button>`)}</nav></main>`;
 }
-function Poster({s,rate,by,write,setMsg,live,record,fetchLive}){
+function Poster({s,rate,by,write,setMsg,live,record,fetchLive,spot}){
  const saved=(()=>{try{return JSON.parse(localStorage.look2)||{}}catch{return {}}})();
  const [o,setO]=S({size:Object.keys(SIZES)[0],bg:2,design:0,tone:4,occ:Object.keys(DAYS)[0],own:'',pid:'',full:false,rates:true,q:2,tint:'Classic gold',whole:false,other:'',insta:'',oldHead:'',oldLine:'',...saved}),[ready,setReady]=S(false),[tick,setTick]=S(0),[usd,setUsd]=S('');
  const ref=R(),seq=R(Promise.resolve()),file=R(),ver=R(0),set=(k,v)=>setO(p=>({...p,[k]:v}));
  const photo=by('photo').find(p=>p.id===o.pid)?.img,rates=o.rates&&!!rate,old=!!rate&&(rate.date!==day()||(rate.source==='live'&&!live));
  F(()=>{const t=setInterval(()=>setTick(n=>n+1),60000);return()=>clearInterval(t)},[]);
  F(()=>{const v=++ver.current;setReady(false);try{localStorage.look2=JSON.stringify(o)}catch{}
-  seq.current=seq.current.then(async()=>{if(v!==ver.current)return;await draw(ref.current,{...o,s,rate,photo,day:o.occ,rates,old,extra:[o.oldHead,o.oldLine,o.other,o.insta&&'Instagram: '+o.insta,s.hours&&'Open: '+s.hours]});
+  seq.current=seq.current.then(async()=>{if(v!==ver.current)return;await draw(ref.current,{...o,s,rate,photo,day:o.occ,rates,old,extra:[o.oldHead,o.oldLine,o.other,...pairs([['📸 Instagram',s.insta||o.insta],['📘 Facebook',s.fb],['👻 Snapchat',s.snap],['🎵 TikTok',s.tiktok]]),s.hours&&'🕒 Open: '+s.hours]});
    const b=await new Promise(r=>ref.current.toBlob(r,'image/jpeg',.95));if(v!==ver.current)return;file.current=new File([b],'alzeen-gold-rate.jpg',{type:'image/jpeg'});setReady(true)}).catch(()=>setMsg('Poster could not be drawn'))},[o,tick,old,!!photo,JSON.stringify(rate),JSON.stringify(s)]);
  const keep=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1080*ref.current.height/ref.current.width;c.getContext('2d').drawImage(ref.current,0,0,c.width,c.height);return write('poster-'+Date.now(),'poster',{size:o.size,date:day()},{img:c.toDataURL('image/jpeg',.9)})};
  const share=async()=>{const f=file.current;if(!navigator.canShare?.({files:[f]}))return setMsg('Sharing is not supported here. Use Download.');try{await navigator.share({files:[f]})}catch{return}await keep()};
@@ -153,7 +165,7 @@ function Poster({s,rate,by,write,setMsg,live,record,fetchLive}){
  const sel=(l,k,opts,num)=>h`<label>${l}<select value=${o[k]} onChange=${e=>set(k,num?+e.target.value:e.target.value)}>${opts.map(([v,n])=>h`<option key=${v} value=${v}>${n}</option>`)}</select></label>`;
  const names=a=>a.map(k=>[k,k]);
  return h`<div>
-  <div class="box"><label>Dollar rate (USD per ounce)<input type="number" inputMode="decimal" step="any" placeholder=${rate?rate.usd.toFixed(2):''} value=${usd} onInput=${e=>setUsd(e.target.value)}/></label>
+  <div class="box"><p class="note">${spot?`Live dollar rate: ${spot.price.toFixed(2)} (${spot.at.toLocaleTimeString()})`:'Live dollar rate: not received yet'}${rate?.source==='manual'?' — poster is using your manual rate. Press "Use live price".':''}</p><label>Dollar rate (USD per ounce)<input type="number" inputMode="decimal" step="any" placeholder=${rate?rate.usd.toFixed(2):''} value=${usd} onInput=${e=>setUsd(e.target.value)}/></label>
   <button onClick=${()=>{if(+usd>0){record(+usd,'manual');setUsd('')}}}>Set rate</button><button class="alt" onClick=${()=>fetchLive(true)}>Use live price</button>
   ${(+usd>0||rate)&&h`<div class="rates">${K.map(k=>h`<div class="box" key=${k}>${k} CT<b>${calc(+usd>0?+usd:rate.usd,0,s.adj)[k].toFixed(2)}</b>Dhm / gram</div>`)}</div>`}${+usd>0&&h`<p class="note">Press Set rate to put these on the poster.</p>`}${old&&h`<p class="note">Old rate from ${rate.date}. Refresh before sharing.</p>`}</div>
   <button style=${{width:'100%',fontSize:22,padding:16}} disabled=${!ready} onClick=${share}>${ready?'Share to status / story':'Preparing…'}</button>
@@ -168,11 +180,17 @@ function Poster({s,rate,by,write,setMsg,live,record,fetchLive}){
   <label>Rate style<select value=${o.whole?1:0} onChange=${e=>set('whole',e.target.value==='1')}><option value="0">With decimals</option><option value="1">Whole number</option></select></label>
   ${sel('Size','size',names(Object.keys(SIZES)))}${sel('Quality','q',[[1,'HD'],[2,'4K']],true)}
   <h2>Shop details (bottom of poster)</h2>
-  ${[['address','Address'],['phone','Contact number'],['wa','WhatsApp number'],['hours','Shop opening time']].map(([k,l])=>h`<label key=${k+s[k]}>${l}<input defaultValue=${s[k]} onBlur=${e=>e.target.value!==s[k]&&write('settings','settings',{...s,[k]:e.target.value})}/></label>`)}
-  ${[['insta','Instagram ID'],['oldHead','Old gold heading'],['oldLine','Old gold line'],['other','Any other line']].map(([k,l])=>h`<label key=${k}>${l}<input value=${o[k]} onInput=${e=>set(k,e.target.value)}/></label>`)}
+  ${[['address','📍 Address'],['phone','📞 Contact number'],['wa','💬 WhatsApp number'],['insta','📸 Instagram ID'],['fb','📘 Facebook ID'],['snap','👻 Snapchat ID'],['tiktok','🎵 TikTok ID'],['hours','🕒 Shop opening time']].map(([k,l])=>h`<label key=${k+s[k]}>${l}<input defaultValue=${s[k]} onBlur=${e=>e.target.value!==s[k]&&write('settings','settings',{...s,[k]:e.target.value})}/></label>`)}
+  ${[['oldHead','Old gold heading'],['oldLine','Old gold line'],['other','Any other line']].map(([k,l])=>h`<label key=${k}>${l}<input value=${o[k]} onInput=${e=>set(k,e.target.value)}/></label>`)}
   ${sel('My jewellery photo (add in Gallery)','pid',[['','No photo'],...by('photo').map(p=>[p.id,p.data.name])])}
   <button class="alt" onClick=${()=>set('full',!o.full)}>${o.full?'My photo: full screen':'My photo: on background'}</button><button class="alt" onClick=${()=>set('rates',!o.rates)}>${o.rates?'Gold rate: shown':'Gold rate: hidden'}</button></div>
   <h2>Previous posters</h2><${Grid} items=${by('poster')} write=${write}/></div>`;
+}
+/* share the app link: AirDrop on iPhone, WhatsApp / Quick Share on Android */
+async function shareApp(setMsg){
+ const url=new URL('./',location.href).href;
+ try{if(navigator.share)await navigator.share({title:'AL ZEEN GOLD STUDIO',url});else{await navigator.clipboard.writeText(url);setMsg('App link copied: '+url)}}
+ catch(e){if(e.name!=='AbortError')setMsg('Copy this link and send it: '+url)}
 }
 function Grid({items,write}){
  const [ask,setAsk]=S('');
@@ -189,7 +207,8 @@ function History({hist,setMsg}){
 function Settings({s,write,setMsg}){
  const [f,setF]=S(s),set=(k,v)=>setF(o=>({...o,[k]:v}));
  const inp=(k,l,t='text')=>h`<label>${l}<input type=${t} step="any" value=${f[k]} onInput=${e=>set(k,e.target.value)}/></label>`;
- return h`<div class="box"><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','Phone')}${inp('address','Address')}${inp('insta','Instagram')}${inp('hours','Shop opening time (example: 9 AM to 10 PM)')}
+ return h`<div class="box"><button style=${{width:'100%'}} onClick=${()=>shareApp(setMsg)}>Share App (AirDrop / WhatsApp)</button>
+  <p class="note">iPhone: open the link in Safari → Share → Add to Home Screen.<br/>Android: open the link in Chrome → ⋮ → Install app (or Add to Home screen).</p><h2>Shop settings</h2>${inp('name','Shop name')}${inp('tag','Tagline')}${inp('phone','📞 Phone')}${inp('address','📍 Address')}${inp('wa','💬 WhatsApp number')}${inp('insta','📸 Instagram ID')}${inp('fb','📘 Facebook ID')}${inp('snap','👻 Snapchat ID')}${inp('tiktok','🎵 TikTok ID')}${inp('hours','Shop opening time (example: 9 AM to 10 PM)')}
   <h2>Add AED per gram</h2>${K.map(k=>h`<label key=${k}>${k}K adjustment<input type="number" step="any" value=${f.adj[k]} onInput=${e=>set('adj',{...f.adj,[k]:e.target.value})}/></label>`)}
   <label>Replace logo<input type="file" accept="image/*" onChange=${async e=>e.target.files[0]&&set('logo',await fileImg(e.target.files[0],700))}/></label>
   <button onClick=${async()=>{if(!(+f.fx>0))return setMsg('Enter a valid USD to AED rate');await write('settings','settings',{...f,fx:+f.fx});setMsg('Settings saved')}}>Save settings</button>
